@@ -2916,8 +2916,29 @@ curl http://your-tts-host.example.com:8006/voices</div>
                 // Char counter
                 document.getElementById('ttsInput').addEventListener('input', () => this.updateCharCount());
 
-                // Keyboard quick trigger (Ctrl + Enter)
-                document.getElementById('ttsInput').addEventListener('keydown', (e) => {
+                // Keyboard quick trigger (Ctrl + Enter) with IME protection
+                const ttsInputEl = document.getElementById('ttsInput');
+                let ttsImeComposing = false;
+                let ttsImeLastEndAt = 0;
+                ttsInputEl.addEventListener('compositionstart', () => {
+                    ttsImeComposing = true;
+                });
+                ttsInputEl.addEventListener('compositionend', () => {
+                    ttsImeComposing = false;
+                    ttsImeLastEndAt = Date.now();
+                });
+                ttsInputEl.addEventListener('blur', () => {
+                    ttsImeComposing = false;
+                });
+                ttsInputEl.addEventListener('keydown', (e) => {
+                    if (
+                        e.isComposing ||
+                        e.keyCode === 229 ||
+                        ttsImeComposing ||
+                        (ttsImeLastEndAt && Date.now() - ttsImeLastEndAt < 120)
+                    ) {
+                        return;
+                    }
                     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                         e.preventDefault();
                         this.generateTTS();
